@@ -90,7 +90,7 @@
   .vp-info-box .k { color: var(--cyan); opacity: .75; }
   .vp-info-box .v { color: var(--text); }
   #structureInfo { border-color: var(--cyan); box-shadow: 0 0 15px rgba(0,229,255,0.3);
-    min-width: 240px; display: none; }
+    min-width: 260px; display: none; }
   #structureInfo .v { color: var(--green); font-weight: bold; }
 
   .vp-toolbar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
@@ -125,9 +125,19 @@
   .structure-item.selected { background: rgba(0,229,255,.15);
     border-left: 3px solid var(--cyan); padding-left: 6px; }
   .structure-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis;
-    white-space: nowrap; }
+    white-space: nowrap; display: flex; flex-direction: column; }
+  .structure-item .numeric {
+    font-size: 9px;
+    color: var(--cyan-dim);
+    font-family: ui-monospace, monospace;
+    margin-top: 2px;
+    word-break: break-all;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  .structure-item.selected .numeric { color: var(--cyan); }
   .structure-item .cat { font-size: 8.5px; padding: 1px 5px;
-    border-radius: 2px; letter-spacing: .5px; }
+    border-radius: 2px; letter-spacing: .5px; flex-shrink: 0; }
 
   .statusbar { grid-column: 1 / -1; background: rgba(10,24,44,.9);
     border: 1px solid var(--border); border-radius: 3px;
@@ -266,8 +276,9 @@
         </div>
         <div class="vp-info-box" id="structureInfo">
           <div><span class="k">STRUCTURE :</span> <span class="v" id="structureLabel">—</span></div>
+          <div><span class="k">CODE NUMÉRIQUE :</span> <span class="v" id="structureNumeric" style="word-break:break-all;font-size:9px">—</span></div>
           <div><span class="k">CATÉGORIE :</span> <span class="v" id="structureCategory">—</span></div>
-          <div><span class="k">ID :</span> <span class="v" id="structureId">—</span></div>
+          <div><span class="k">UBERON :</span> <span class="v" id="structureId">—</span></div>
         </div>
       </div>
       <div class="vp-row" style="align-items:flex-end">
@@ -301,7 +312,7 @@
       <span style="opacity:.5" id="listCount">0</span></div>
     <div class="panel-body" style="display:flex; flex-direction:column; padding:0">
       <div style="padding:10px 12px; border-bottom:1px solid var(--border)">
-        <input type="text" id="search" placeholder="🔍 Rechercher…">
+        <input type="text" id="search" placeholder="🔍 Rechercher (nom, code, UBERON)…">
       </div>
       <div id="structure-list"></div>
     </div>
@@ -339,41 +350,41 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 /* ============================================================
-   CONFIG — FICHIERS COMPRESSÉS (GitHub Pages compatible)
+   CONFIG — GLB uniquement (le JSON est centralisé)
    ============================================================ */
 const SYSTEMS = {
   full: {
     label: 'Corps complet',
     f: { composite: true, layers: [
-      { glb: 'united-f-opt.glb', graph: 'united.json', opacity: 0.12 },
-      { glb: '3d-vh-f-blood-vasculature.glb', graph: 'graph.json', opacity: 0.85 },
-      { glb: '3d-vh-f-heart.glb', graph: 'heart.json', opacity: 0.9 }
+      { glb: 'united-f-opt.glb', opacity: 0.12 },
+      { glb: '3d-vh-f-blood-vasculature.glb', opacity: 0.85 },
+      { glb: '3d-vh-f-heart.glb', opacity: 0.9 }
     ]},
     m: { composite: true, layers: [
-      { glb: 'united-m-opt.glb', graph: 'united1.json', opacity: 0.12 },
-      { glb: '3d-vh-m-blood-vasculature.glb', graph: 'graph(1).json', opacity: 0.85 },
-      { glb: '3d-vh-m-heart.glb', graph: 'heart1.json', opacity: 0.9 }
+      { glb: 'united-m-opt.glb', opacity: 0.12 },
+      { glb: '3d-vh-m-blood-vasculature.glb', opacity: 0.85 },
+      { glb: '3d-vh-m-heart.glb', opacity: 0.9 }
     ]}
   },
   skin: {
     label: 'Peau / Tissus',
-    f: { glb: 'united-f-opt.glb', graph: 'united.json' },
-    m: { glb: 'united-m-opt.glb', graph: 'united1.json' }
+    f: { glb: 'united-f-opt.glb' },
+    m: { glb: 'united-m-opt.glb' }
   },
   vasculature: {
     label: 'Vasculature',
-    f: { glb: '3d-vh-f-blood-vasculature.glb', graph: 'graph.json' },
-    m: { glb: '3d-vh-m-blood-vasculature.glb', graph: 'graph(1).json' }
+    f: { glb: '3d-vh-f-blood-vasculature.glb' },
+    m: { glb: '3d-vh-m-blood-vasculature.glb' }
   },
   heart: {
     label: 'Cœur',
-    f: { glb: '3d-vh-f-heart.glb', graph: 'heart.json' },
-    m: { glb: '3d-vh-m-heart.glb', graph: 'heart1.json' }
+    f: { glb: '3d-vh-f-heart.glb' },
+    m: { glb: '3d-vh-m-heart.glb' }
   },
   brain: {
     label: 'Cerveau',
-    f: { glb: '3d-allen-f-brain.glb', graph: 'brain.json' },
-    m: { glb: '3d-allen-m-brain.glb', graph: 'brain1.json' }
+    f: { glb: '3d-allen-f-brain.glb' },
+    m: { glb: '3d-allen-m-brain.glb' }
   }
 };
 
@@ -408,6 +419,24 @@ function classify(name) {
 }
 
 /* ============================================================
+   ATLAS — atlas-all-organs.json
+   ============================================================ */
+let ATLAS = null;
+let atlasByGlb = {};
+
+function buildAtlasByGlb(atlas) {
+  const byGlb = {};
+  for (const [source, glbs] of Object.entries(atlas.files || {})) {
+    const entries = atlas.by_source[source] || [];
+    for (const glb of glbs) {
+      if (!byGlb[glb]) byGlb[glb] = [];
+      byGlb[glb].push(...entries);
+    }
+  }
+  return byGlb;
+}
+
+/* ============================================================
    ÉTAT
    ============================================================ */
 const state = {
@@ -428,7 +457,7 @@ const state = {
 };
 
 /* ============================================================
-   CANVAS + CONTEXT LOSS
+   CANVAS
    ============================================================ */
 const canvas = document.getElementById('scene');
 const isMobile = /Mobi|Android/i.test(navigator.userAgent);
@@ -442,13 +471,10 @@ canvas.addEventListener('webglcontextrestored', () => {
 });
 
 /* ============================================================
-   RENDERER — HAUTE RÉSOLUTION
+   RENDERER
    ============================================================ */
 const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: true,
-  alpha: true,
-  powerPreference: 'high-performance'
+  canvas, antialias: true, alpha: true, powerPreference: 'high-performance'
 });
 const maxPixelRatio = isMobile ? 2.0 : 2.5;
 renderer.setPixelRatio(Math.min(devicePixelRatio, maxPixelRatio));
@@ -467,7 +493,7 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 20000);
 camera.position.set(0, 0, 2500);
 
 /* ============================================================
-   ORBIT CONTROLS — 360° CONFORTABLE
+   ORBIT CONTROLS
    ============================================================ */
 const controls = new OrbitControls(camera, canvas);
 controls.minPolarAngle = 0;
@@ -520,7 +546,7 @@ gridHelper.position.y = -600;
 scene.add(gridHelper);
 
 /* ============================================================
-   GLTF LOADER avec DRACOLoader (fichiers compressés)
+   GLTF LOADER
    ============================================================ */
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
@@ -553,7 +579,7 @@ function updateKeyboardPan(delta) {
   const speed = state.modelScale * 0.4 * delta;
   const target = controls.target;
   let moved = false;
-   if (keysPressed['ArrowUp'] || keysPressed['z'] || keysPressed['Z']) { target.y += speed; moved = true; }
+  if (keysPressed['ArrowUp'] || keysPressed['z'] || keysPressed['Z']) { target.y += speed; moved = true; }
   if (keysPressed['ArrowDown'] || keysPressed['s'] || keysPressed['S']) { target.y -= speed; moved = true; }
   if (keysPressed['ArrowLeft'] || keysPressed['q'] || keysPressed['Q']) { target.x -= speed; moved = true; }
   if (keysPressed['ArrowRight'] || keysPressed['d'] || keysPressed['D']) { target.x += speed; moved = true; }
@@ -666,11 +692,13 @@ async function loadSystem() {
       for (let i = 0; i < totalLayers; i++) {
         const layer = cfg.layers[i];
         const gltf = await loadLayerWithProgress(layer, i, totalLayers);
-        const graph = await fetch(layer.graph).then(r => r.json()).catch(() => ({ data: [] }));
-        (graph.data || []).forEach(entry => {
-          const fp = entry.object_reference?.file_subpath;
-          if (fp) graphByPath.set(fp, entry);
+
+        // Indexation depuis ATLAS (plus de fetch séparé)
+        const entries = atlasByGlb[layer.glb] || [];
+        entries.forEach(entry => {
+          if (entry.subpath) graphByPath.set(entry.subpath, entry);
         });
+
         const layerModel = gltf.scene;
 
         if (globalScale === null) {
@@ -692,11 +720,13 @@ async function loadSystem() {
       currentModel = group;
     } else {
       const gltf = await loadLayerWithProgress({ glb: cfg.glb }, 0, 1);
-      const graph = await fetch(cfg.graph).then(r => r.json());
-      (graph.data || []).forEach(entry => {
-        const fp = entry.object_reference?.file_subpath;
-        if (fp) graphByPath.set(fp, entry);
+
+      // Indexation depuis ATLAS (plus de fetch séparé)
+      const entries = atlasByGlb[cfg.glb] || [];
+      entries.forEach(entry => {
+        if (entry.subpath) graphByPath.set(entry.subpath, entry);
       });
+
       const model = gltf.scene;
       const globalScale = computeGlobalScale(model);
       console.log('[SCALE] Échelle simple :', globalScale);
@@ -751,7 +781,7 @@ function buildLabels() {
   meshList.forEach(mesh => {
     const box = new THREE.Box3().setFromObject(mesh);
     const c = box.getCenter(new THREE.Vector3());
-    const label = mesh.userData.entry?.pref_label
+    const label = mesh.userData.entry?.name
       || mesh.name.replace(/^VH_[FM]_|^Allen_/i, '').replace(/_/g, ' ');
     const sprite = makeTextSprite(label);
     sprite.position.copy(c);
@@ -796,9 +826,15 @@ function applyFilters() {
     const cat = mesh.userData.category;
     let visible = state.filters[cat] !== false;
     if (q) {
-      const label = (mesh.userData.entry?.pref_label || '').toLowerCase();
-      const name = mesh.name.toLowerCase();
-      visible = visible && (name.includes(q) || label.includes(q));
+      const e = mesh.userData.entry;
+      const name = (e?.name || '').toLowerCase();
+      const meshName = mesh.name.toLowerCase();
+      visible = visible && (
+        meshName.includes(q) ||
+        name.includes(q) ||
+        (e?.numeric || '').includes(q) ||
+        (e?.uberon || '').toLowerCase().includes(q)
+      );
     }
     mesh.visible = visible;
     mesh.material.opacity = visible ? (mesh.userData.layerOpacity ?? 0.9) : 0;
@@ -838,19 +874,25 @@ function updateTopbarStats() {
    ============================================================ */
 function buildStructureList() {
   const q = state.search.toLowerCase().trim();
-  const items = meshList.filter(mesh => !q ||
-    mesh.name.toLowerCase().includes(q) ||
-    (mesh.userData.entry?.pref_label || '').toLowerCase().includes(q)
-  ).slice(0, 200);
+  const items = meshList.filter(mesh => {
+    if (!q) return true;
+    const e = mesh.userData.entry;
+    return mesh.name.toLowerCase().includes(q)
+      || (e?.name || '').toLowerCase().includes(q)
+      || (e?.numeric || '').includes(q)
+      || (e?.uberon || '').toLowerCase().includes(q);
+  }).slice(0, 200);
 
   const listEl = document.getElementById('structure-list');
   listEl.innerHTML = items.map(mesh => {
-    const name = mesh.userData.entry?.pref_label
+    const e = mesh.userData.entry;
+    const name = e?.name
       || mesh.name.replace(/^VH_[FM]_|^Allen_/i, '').replace(/_/g, ' ');
     const cat = mesh.userData.category;
     const sel = selectedMesh === mesh ? ' selected' : '';
+    const numeric = e?.numeric ? `<span class="numeric">${e.numeric}</span>` : '';
     return `<div class="structure-item${sel}" data-name="${mesh.name}">
-      <span class="name">${name}</span>
+      <span class="name">${name}${numeric}</span>
       <span class="cat" style="background:${HEX[cat]}33;color:${HEX[cat]}">${cat}</span>
     </div>`;
   }).join('');
@@ -922,17 +964,18 @@ function selectMesh(mesh) {
   const targetPos = center.clone().add(dir.multiplyScalar(distance));
 
   flyTo(targetPos, center, 700);
-  const label = mesh.userData.entry?.pref_label || mesh.name;
+  const label = mesh.userData.entry?.name || mesh.name;
   addToast(`🎯 Centré sur : ${label}`, 'ok');
 }
 
 function showStructureInfo(mesh) {
   const e = mesh.userData.entry;
-  const name = e?.pref_label || mesh.name.replace(/^VH_[FM]_|^Allen_/i, '').replace(/_/g, ' ');
+  const name = e?.name || mesh.name.replace(/^VH_[FM]_|^Allen_/i, '').replace(/_/g, ' ');
   const cat = mesh.userData.category;
   document.getElementById('structureLabel').textContent = name;
   document.getElementById('structureCategory').textContent = cat.toUpperCase();
-  document.getElementById('structureId').textContent = e?.representation_of || '—';
+  document.getElementById('structureNumeric').textContent = e?.numeric || '—';
+  document.getElementById('structureId').textContent = e?.uberon || '—';
   document.getElementById('structureInfo').style.display = 'block';
 }
 
@@ -980,7 +1023,7 @@ canvas.addEventListener('click', () => {
 });
 
 /* ============================================================
-   VUES CAMÉRA (animées)
+   VUES CAMÉRA
    ============================================================ */
 function setView(view) {
   if (!currentModel) return;
@@ -1218,7 +1261,7 @@ function animate() {
 }
 
 /* ============================================================
-   FALLBACK THREE.JS
+   FALLBACK
    ============================================================ */
 setTimeout(() => {
   if (typeof THREE === 'undefined') {
@@ -1232,27 +1275,28 @@ setTimeout(() => {
 }, 5000);
 
 /* ============================================================
-   BOOT — vérifie les fichiers compressés
+   BOOT — chargement de atlas-all-organs.json
    ============================================================ */
 (async function boot() {
-  const required = [
-    'united-f-opt.glb', 'united-m-opt.glb',
-    'united.json', 'united1.json'
-  ];
-  const missing = [];
-  for (const f of required) {
-    try {
-      const r = await fetch(f, { method: 'HEAD' });
-      if (!r.ok) missing.push(f);
-    } catch { missing.push(f); }
-  }
-  if (missing.length) {
+  // 1. Charger l'atlas unifié
+  setLoading(true, 'CHARGEMENT ATLAS-ALL-ORGANS.JSON…', 10);
+  try {
+    const res = await fetch('atlas-all-organs.json');
+    if (!res.ok) throw new Error(`HTTP ${res.status} sur atlas-all-organs.json`);
+    ATLAS = await res.json();
+    atlasByGlb = buildAtlasByGlb(ATLAS);
+    const nGlb = Object.keys(atlasByGlb).length;
+    const nEntries = Object.values(atlasByGlb).reduce((s, v) => s + v.length, 0);
+    const nCodes = Object.keys(ATLAS.by_numeric || {}).length;
+    console.log(`[ATLAS] ${nGlb} GLB · ${nEntries} structures · ${nCodes} codes numériques`);
+  } catch (err) {
+    console.error(err);
     document.body.innerHTML = `
       <div style="padding:40px;color:#ff6b6b;font-family:monospace;line-height:1.8;
                   background:#05080f;min-height:100vh">
-        <h2>⚠️ Fichiers manquants (${missing.length})</h2>
-        <ul>${missing.map(f => `<li>${f}</li>`).join('')}</ul>
-        <p style="color:#cfe">Vérifiez que les fichiers sont dans le dossier, puis relancez :<br>
+        <h2>⚠️ Impossible de charger atlas-all-organs.json</h2>
+        <p>${err.message}</p>
+        <p style="color:#cfe">Vérifiez que le fichier est présent, puis relancez :<br>
         <code style="background:#0a1520;padding:4px 8px;border-radius:4px">
           python3 -m http.server 5013
         </code></p>
@@ -1260,6 +1304,18 @@ setTimeout(() => {
     return;
   }
 
+  // 2. Vérifier les GLB
+  const required = ['united-f-opt.glb', 'united-m-opt.glb'];
+  const missing = [];
+  for (const f of required) {
+    try {
+      const r = await fetch(f, { method: 'HEAD' });
+      if (!r.ok) missing.push(f);
+    } catch { missing.push(f); }
+  }
+  if (missing.length) console.warn('GLB manquants :', missing);
+
+  // 3. Démarrer
   resizeRenderer();
   animate();
   await loadSystem();
